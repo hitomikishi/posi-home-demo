@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>ポジ褒め変換くん (デモ)</title>
+ <style>
+   body { background: linear-gradient(to bottom right, #FFEFF6, #E6F9E8); font-family: 'Helvetica Neue', 'Arial', sans-serif; margin: 0; padding: 20px; }
+   .container { max-width: 800px; margin: auto; }
+   h1 { color: #D6538C; font-size: 2em; margin-bottom: 0.5em; text-align: center; }
+   .input-area, .output-area { background: rgba(255,255,255,0.85); border: 1px solid #FBCFE8; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.08); }
+   label { font-size: 0.9em; margin-right: 8px; }
+   textarea { width: 100%; height: 120px; border-radius: 8px; border: 1px solid #E5E7EB; padding: 10px; resize: vertical; font-size: 1em; }
+   select { border-radius: 8px; padding: 6px 10px; border: 1px solid #E5E7EB; font-size: 1em; }
+   button { margin-top: 10px; padding: 8px 16px; font-size: 1em; border-radius: 8px; border: none; cursor: pointer; }
+   button#convertBtn { background-color: #f9a8d4; color: #5b0e29; }
+   button#copyBtn { background-color: #6ee7b7; color: #004d28; }
+   button:disabled { opacity: 0.5; cursor: not-allowed; }
+   .output { white-space: pre-line; background: #FDF2F8; padding: 12px; border-radius: 8px; min-height: 100px; border: 1px solid #FBCFE8; font-size: 1em; }
+ </style>
+</head>
+<body>
+ <div class="container">
+   <h1>ポジ褒め変換くん</h1>
+   <div class="input-area">
+     <div style="margin-bottom:10px;">
+       <label for="tone">トーン:</label>
+       <select id="tone">
+         <option value="polite">丁寧カジュアル</option>
+         <option value="soft">やさしめ</option>
+         <option value="biz">ビジネス</option>
+         <option value="humor">ユーモア</option>
+         <option value="short">時短</option>
+       </select>
+       <label style="margin-left:20px;"><input type="checkbox" id="includeAction" checked> 行動を促す</label>
+     </div>
+     <textarea id="inputText" placeholder="例: あの人いつも遅刻でイライラする"></textarea>
+     <button id="convertBtn">変換する</button>
+   </div>
+   <div class="output-area">
+     <h2 style="margin-top:0;">結果</h2>
+     <div id="output" class="output"></div>
+     <button id="copyBtn">コピー</button>
+   </div>
+ </div>
+ <script>
+   const dictionary = [
+     { pattern: /(遅刻|遅い|時間?守らない)/g, pos: '自分のリズムを大切にしている' },
+     { pattern: /(だらしない|片付けない|汚い)/g, pos: '自由でクリエイティブ' },
+     { pattern: /(指示(を)?聞かない|人の話(を)?聞かない)/g, pos: '主体性がある' },
+     { pattern: /(細かすぎ|うるさい|神経質)/g, pos: '品質にこだわる' },
+     { pattern: /(既読無視|返信(が)?遅い)/g, pos: '丁寧に考えている' },
+     { pattern: /(ミス|間違い)/g, pos: 'スピードと挑戦意欲がある' },
+     { pattern: /(頑固|意固地)/g, pos: '軸がしっかりしている' },
+     { pattern: /(ネガティブ|文句が多い)/g, pos: '改善点に敏感' },
+   ];
+   function mapToPositive(text) {
+     let t = text;
+     dictionary.forEach(item => {
+       t = t.replace(item.pattern, item.pos);
+     });
+     return t;
+   }
+   function buildMessage(input, tone, includeAction) {
+     const trimmed = input.trim();
+     if (!trimmed) return '';
+     const mapped = mapToPositive(trimmed);
+     let empath='', value='', praise='';
+     switch(tone) {
+       case 'polite':
+         empath='時には戸惑う場面がございます。';
+         value='しかし、あなたの誠実さや努力は常に感じております。';
+         praise='昨日のご対応も心強く、感謝しております。';
+         break;
+       case 'soft':
+         empath='私も時々焦っちゃうことがあるよ。';
+         value='でも、あなたの優しさや丁寧さはいつも感じてる。';
+         praise='昨日も細やかで助かった！';
+         break;
+       case 'biz':
+         empath='状況整理：負荷が高いと余裕がなくなります。';
+         value='強み：主体性・品質志向・再現性。';
+         praise='事実：昨日の資料は整合が良かったです。';
+         break;
+       case 'humor':
+         empath='脳みそが省エネモードに入る日あるよね🔋';
+         value='良いところ：集中力とセンスはSSR✨';
+         praise='昨日のスパート、まじ助かった！';
+         break;
+       case 'short':
+         empath='忙しい中ありがとう。';
+         value='丁寧さが安心。';
+         praise='昨日も助かった！';
+         break;
+     }
+     let output = `【共感】${empath}\n【承認】${value}\n【称賛】${praise}`;
+     if (includeAction) {
+       let ask='小さな工夫を試してみませんか？';
+       let choices='① 時間の合図 ② 前日準備 ③ 他にいい案ありますか？';
+       if (/遅刻|遅い/.test(trimmed)) {
+         ask='明日から9:55出発を目指して、9:45に合図できると嬉しいです。';
+         choices='① 9:45に合図 ② 前夜に荷物を玄関へ ③ あなたの案';
+       } else if (/返信|既読/.test(trimmed)) {
+         ask='急用の際は“⚡️”を先頭に付けます。3語で返信いただけると助かります。';
+         choices='① ⚡️運用 ② 夜まとめて返信 ③ 別の方法ありますか？';
+       } else if (/片付|だらし/.test(trimmed)) {
+         ask='作業台をA/Bの2エリアに分け、使い終わり1分で元に戻してみませんか？';
+         choices='① 1分戻し ② 週末まとめて片付け ③ 自分流を提案';
+       } else if (/会議|話が長い/.test(trimmed)) {
+         ask='要点→結論→依頼で90秒目安にしてみませんか？';
+         choices='① 90秒試す ② 先に結論だけ言う ③ 別案';
+       } else if (/ミス|間違い|品質/.test(trimmed)) {
+         ask='最後に項目数と桁だけ3分クロスチェックしませんか？';
+         choices='① 3分チェック ② チェックリスト共有 ③ 他のやり方';
+       }
+       output += `\n【提案】${ask}\n【選択肢】${choices}`;
+     }
+     return output;
+   }
+   document.getElementById('convertBtn').addEventListener('click', () => {
+     const input = document.getElementById('inputText').value;
+     const tone = document.getElementById('tone').value;
+     const includeAction = document.getElementById('includeAction').checked;
+     const result = buildMessage(input, tone, includeAction);
+     document.getElementById('output').textContent = result;
+   });
+   document.getElementById('copyBtn').addEventListener('click', () => {
+     const output = document.getElementById('output').textContent;
+     if (!output) return;
+     navigator.clipboard.writeText(output).then(() => {
+       alert('コピーしました');
+     });
+   });
+ </script>
+</body>
+</html>
